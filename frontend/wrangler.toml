@@ -1,7 +1,7 @@
 # Cloudflare Pages configuration
 name = "stock-website"
 type = "webpack"
-account_id = ""  # Your Cloudflare Account ID
+account_id = "49e902447012b580714683f281eae27d"  # Cloudflare Account ID
 workers_dev = false
 compatibility_date = "2024-03-25"
 
