@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自选股管理 - 支持名称搜索</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            color: #333;
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+        
+        .search-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        .search-box {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            transition: border-color 0.3s ease;
+        }
+        
+        .search-box:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .search-button {
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+        
+        .search-button:hover {
+            background: #5a67d8;
+        }
+        
+        .suggestions-box {
+            margin-top: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            display: none;
+        }
+        
+        .suggestion-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+        
+        .suggestion-item:hover {
+            background: #f8f9fa;
+        }
+        
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+        
+        .suggestion-symbol {
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .suggestion-name {
+            color: #666;
+            margin-left: 10px;
+        }
+        
+        .suggestion-market {
+            float: right;
+            color: #888;
+            font-size: 0.9rem;
+        }
+        
+        .watchlist-section {
+            margin-bottom: 30px;
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            color: #333;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        .stock-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        .stock-table th {
+            background: #f8f9fa;
+            padding: 12px;
+            text-align: left;
+            font-weight: bold;
+            color: #333;
+            border-bottom: 2px solid #ddd;
+        }
+        
+        .stock-table td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .stock-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .positive {
+            color: #28a745;
+            font-weight: bold;
+        }
+        
+        .negative {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        
+        .btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: opacity 0.3s ease;
+        }
+        
+        .btn-remove {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-remove:hover {
+            opacity: 0.8;
+        }
+        
+        .btn-view {
+            background: #17a2b8;
+            color: white;
+            margin-right: 5px;
+        }
+        
+        .btn-view:hover {
+            opacity: 0.8;
+        }
+        
+        .message {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            display: none;
+        }
+        
+        .message-success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+        
+        .message-error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+        
+        .message-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border-left: 4px solid #17a2b8;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .stock-table {
+                font-size: 0.9rem;
+            }
+            
+            .stock-table th,
+            .stock-table td {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📈 自选股管理</h1>
+            <p>支持通过股票代码或名称搜索添加自选股</p>
+        </div>
+        
+        <div class="search-section">
+            <h2 class="section-title">🔍 搜索添加股票</h2>
+            <input type="text" class="search-box" id="search-input" 
+                   placeholder="输入股票代码或名称（如：000001 或 平安银行）...">
+            <button class="search-button" onclick="searchStocks()">搜索股票</button>
+            
+            <div class="suggestions-box" id="suggestions-box">
+                <!-- 搜索建议将动态加载到这里 -->
+            </div>
+        </div>
+        
+        <div class="message" id="message"></div>
+        
+        <div class="watchlist-section">
+            <h2 class="section-title">⭐ 我的自选股</h2>
+            <div id="watchlist-container">
+                <div class="loading" id="loading-watchlist">加载自选股中...</div>
+                <!-- 自选股表格将动态加载到这里 -->
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>自选股管理页面 | 数据源: Tushare Pro | 最后更新: 2026年3月24日</p>
+            <p>
+                <a href="http://43.134.76.150:3000/phase2-enhanced.html" style="color: #667eea; text-decoration: none;">返回增强版测试页面</a> | 
+                <a href="http://43.134.76.150:3000/stock-app-simple.html" style="color: #667eea; text-decoration: none;">股票应用</a>
+            </p>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = 'http://43.134.76.150:8080/api';
+        let searchTimer = null;
+        
+        function showMessage(text, type = 'info') {
+            const messageEl = document.getElementById('message');
+            messageEl.textContent = text;
+            messageEl.className = `message message-${type}`;
+            messageEl.style.display = 'block';
+            
+            // 自动隐藏信息
+            if (type !== 'error') {
+                setTimeout(() => {
+                    messageEl.style.display = 'none';
+                }, 3000);
+            }
+        }
+        
+        function showLoading(containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '<div class="loading">加载中...</div>';
+        }
+        
+        function showEmptyState(containerId, message = '暂无数据') {
+            const container = document.getElementById(containerId);
+            container.innerHTML = `<div class="empty-state">${message}</div>`;
+        }
+        
+        // 搜索股票
+        function searchStocks() {
+            const keyword = document.getElementById('search-input').value.trim();
+            if (!keyword) {
+                showMessage('请输入搜索关键词', 'error');
+                return;
+            }
+            
+            showMessage('搜索中...', 'info');
+            
+            fetch(`${API_BASE}/search/suggest?q=${encodeURIComponent(keyword)}&limit=10`)
+                .then(response => response.json())
+                .then(data => {
+                    const suggestionsBox = document.getElementById('suggestions-box');
+                    
+                    if (data.suggestions && data.suggestions.length > 0) {
+                        let html = '';
+                        data.suggestions.forEach(suggestion => {
+                            html += `
+                                <div class="suggestion-item" onclick="selectStock('${suggestion.symbol}', '${suggestion.name}')">
+                                    <span class="suggestion-symbol">${suggestion.symbol}</span>
+                                    <span class="suggestion-name">${suggestion.name}</span>
+                                    <span class="suggestion-market">${suggestion.market || ''}</span>
+                                </div>
+                            `;
+                        });
+                        
+                        suggestionsBox.innerHTML = html;
+                        suggestionsBox.style.display = 'block';
+                        showMessage(`找到 ${data.count} 个匹配结果`, 'success');
+                    } else {
+                        suggestionsBox.innerHTML = '<div class="suggestion-item">未找到匹配的股票</div>';
+                        suggestionsBox.style.display = 'block';
+                        showMessage('未找到匹配的股票', 'info');
+                    }
+                })
+                .catch(error => {
+                    showMessage(`搜索失败: ${error.message}`, 'error');
+                });
+        }
+        
+        // 选择股票
+        function selectStock(symbol, name) {
+            // 隐藏建议框
+            document.getElementById('suggestions-box').style.display = 'none';
+            
+            // 清空搜索框
+            document.getElementById('search-input').value = '';
+            
+            // 添加到自选股
+            addToWatchlist(symbol, name);
+        }
+        
+        // 添加到自选股
+        function addToWatchlist(symbol, name) {
+            showMessage('正在添加...', 'info');
+            
+            const requestData = {
+                symbol: symbol,
+                stockName: name
+            };
+            
+            fetch(`${API_BASE}/watchlist/add`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(requestData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showMessage(data.message, 'success');
+                    // 刷新自选股列表
+                    loadWatchlist();
+                } else {
+                    showMessage(data.message, 'error');
+                }
+            })
+            .catch(error => {
+                showMessage(`添加失败: ${error.message}`, 'error');
+            });
+        }
+        
+        // 从自选股移除
+        function removeFromWatchlist(symbol) {
+            if (!confirm(`确定要从自选股移除 ${symbol} 吗？`)) {
+                return;
+            }
+            
+            showMessage('正在移除...', 'info');
+            
+            fetch(`${API_BASE}/watchlist/remove`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ symbol: symbol })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showMessage(data.message, 'success');
+                    // 刷新自选股列表
+                    loadWatchlist();
+                } else {
+                    showMessage(data.message, 'error');
+                }
+            })
+            .catch(error => {
+                showMessage(`移除失败: ${error.message}`, 'error');
+            });
+        }
+        
+        // 加载自选股列表
+        function loadWatchlist() {
+            showLoading('watchlist-container');
+            
+            fetch(`${API_BASE}/watchlist`)
+                .then(response => response.json())
+                .then(data => {
+                    const container = document.getElementById('watchlist-container');
+                    
+                    if (data.watchlist && data.watchlist.length > 0) {
+                        let html = `
+                            <table class="stock-table">
+                                <thead>
+                                    <tr>
+                                        <th>代码</th>
+                                        <th>名称</th>
+                                        <th>最新价</th>
+                                        <th>涨跌幅</th>
+                                        <th>成交量</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                        `;
+                        
+                        data.watchlist.forEach(stock => {
+                            const changeClass = stock.changePercent >= 0 ? 'positive' : 'negative';
+                            const changeSign = stock.changePercent >= 0 ? '+' : '';
+                            const volume = stock.volume ? (stock.volume / 10000).toFixed(0) + '万' : '--';
+                            
+                            html += `
+                                <tr>
+                                    <td><strong>${stock.symbol}</strong></td>
+                                    <td>${stock.name}</td>
+                                    <td>${stock.close || stock.price || '--'}</td>
+                                    <td class="${changeClass}">${changeSign}${stock.changePercent || 0}%</td>
+                                    <td>${volume}</td>
+                                    <td>
+                                        <button class="btn btn-view" onclick="viewStockDetail('${stock.symbol}')">详情</button>
+                                        <button class="btn btn-remove" onclick="removeFromWatchlist('${stock.symbol}')">移除</button>
+                                    </td>
+                                </tr>
+                            `;
+                        });
+                        
+                        html += `
+                                </tbody>
+                            </table>
+                            <p style="margin-top: 10px; color: #666; font-size: 0.9rem;">
+                                共 ${data.count} 只自选股
+                            </p>
+                        `;
+                        
+                        container.innerHTML = html;
+                    } else {
+                        showEmptyState('watchlist-container', '暂无自选股，请搜索添加');
+                    }
+                })
+                .catch(error => {
+                    showMessage(`加载自选股失败: ${error.message}`, 'error');
+                    showEmptyState('watchlist-container', '加载失败，请刷新重试');
+                });
+        }
+        
+        // 查看股票详情
+        function viewStockDetail(symbol) {
+            alert(`查看股票详情: ${symbol}\n\n功能开发中，即将上线...`);
+        }
+        
+        // 实时搜索建议
+        document.getElementById('search-input').addEventListener('input', function() {
+            const keyword = this.value.trim();
+            
+            // 清除之前的定时器
+            if (searchTimer) {
+                clearTimeout(searchTimer);
+            }
+            
+            // 如果关键词长度小于2，隐藏建议框
+            if (keyword.length < 2) {
+                document.getElementById('suggestions-box').style.display = 'none';
+                return;
+            }
+            
+            // 设置新的定时器，延迟300ms后搜索
+            searchTimer = setTimeout(() => {
+                fetch(`${API_BASE}/search/suggest?q=${encodeURIComponent(keyword)}&limit=5`)
+                    .then(response => response.json())
+                    .then(data => {
+                        const suggestionsBox = document.getElementById('suggestions-box');
+                        
+                        if (data.suggestions && data.suggestions.length > 0) {
+                            let html = '';
+                            data.suggestions.forEach(suggestion => {
+                                html += `
+                                    <div class="suggestion-item" onclick="selectStock('${suggestion.symbol}', '${suggestion.name}')">
+                                        <span class="suggestion-symbol">${suggestion.symbol}</span>
+                                        <span class="suggestion-name">${suggestion.name}</span>
+                                        <span class="suggestion-market">${suggestion.market || ''}</span>
+                                    </div>
+                                `;
+                            });
+                            
+                            suggestionsBox.innerHTML = html;
+                            suggestionsBox.style.display = 'block';
+                        } else {
+                            suggestionsBox.innerHTML = '<div class="suggestion-item">输入更多字符获取建议...</div>';
+                            suggestionsBox.style.display = 'block';
+                        }
+                    })
+                    .catch(() => {
+                        // 忽略搜索错误
+                    });
+            }, 300);
+        });
+        
+        // 点击页面其他地方隐藏建议框
+        document.addEventListener('click', function(event) {
+            const suggestionsBox = document.getElementById('suggestions-box');
+            const searchInput = document.getElementById('search-input');
+            
+            if (!searchInput.contains(event.target) && !suggestionsBox.contains(event.target)) {
+                suggestionsBox.style.display = 'none';
+            }
+        });
+        
+        // 页面加载时初始化
+        window.onload = function() {
+            // 加载自选股列表
+            loadWatchlist();
+            
+            // 聚焦搜索框
+            document.getElementById('search-input').focus();
+        };
+    </script>
+</body>

@@ -1,0 +1,224 @@
+            let html = '';
+            stocks.forEach((stock, index) => {
+                const changeClass = stock.change >= 0 ? 'price-up' : 'price-down';
+                const changeSign = stock.change >= 0 ? '+' : '';
+                
+                html += `
+                    <div class="hot-stock-item">
+                        <div>
+                            <div style="font-weight: 600; color: #303133;">${stock.symbol}</div>
+                            <div style="font-size: 13px; color: #909399;">${stock.name}</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div class="${changeClass}">${formatPrice(stock.price)}</div>
+                            <div class="${changeClass}" style="font-size: 13px;">
+                                ${changeSign}${stock.changePercent}%
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        async function handleLogin(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+            
+            if (!username || !password) {
+                showMessage('请输入用户名和密码', 'error');
+                return;
+            }
+            
+            const loginBtn = document.getElementById('login-btn');
+            loginBtn.disabled = true;
+            loginBtn.textContent = '登录中...';
+            
+            try {
+                // 模拟API调用
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // 创建用户对象
+                currentUser = {
+                    username: username,
+                    email: `${username}@example.com`,
+                    token: 'demo-jwt-token-' + Date.now()
+                };
+                
+                // 保存到localStorage
+                localStorage.setItem('stock_user', JSON.stringify(currentUser));
+                
+                showMessage('登录成功！', 'success');
+                showAppPage();
+                loadData();
+            } catch (error) {
+                showMessage('登录失败，请检查用户名和密码', 'error');
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.textContent = '登录';
+            }
+        }
+        
+        function handleLogout() {
+            if (confirm('确定要退出登录吗？')) {
+                localStorage.removeItem('stock_user');
+                currentUser = null;
+                showMessage('已退出登录', 'success');
+                showLoginPage();
+            }
+        }
+        
+        async function testAPI() {
+            const statusDiv = document.getElementById('api-status');
+            statusDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 测试中...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/status`);
+                const data = await response.json();
+                
+                statusDiv.innerHTML = `
+                    <div style="color: #67c23a;">
+                        <i class="fas fa-check-circle"></i> API连接成功
+                    </div>
+                    <div style="margin-top: 8px; font-size: 13px;">
+                        <div>服务: ${data.service}</div>
+                        <div>版本: ${data.version}</div>
+                        <div>状态: ${data.status}</div>
+                    </div>
+                `;
+                
+                showMessage('API连接成功！', 'success');
+            } catch (error) {
+                statusDiv.innerHTML = `
+                    <div style="color: #f56c6c;">
+                        <i class="fas fa-times-circle"></i> API连接失败
+                    </div>
+                    <div style="margin-top: 8px; font-size: 13px;">
+                        请检查后端服务是否运行
+                    </div>
+                `;
+                showMessage('API连接失败', 'error');
+            }
+        }
+        
+        function handleAddStock() {
+            const symbol = document.getElementById('add-symbol').value.trim();
+            if (!symbol) {
+                showMessage('请输入股票代码', 'error');
+                return;
+            }
+            
+            // 简单验证股票代码格式
+            if (!symbol.match(/^[0-9]{6}\.(SH|SZ)$/i)) {
+                showMessage('股票代码格式不正确，示例：000001.SH', 'error');
+                return;
+            }
+            
+            // 检查是否已存在
+            if (watchlist.some(stock => stock.symbol === symbol.toUpperCase())) {
+                showMessage('该股票已在自选股中', 'warning');
+                return;
+            }
+            
+            // 添加新股票
+            const newStock = {
+                symbol: symbol.toUpperCase(),
+                name: `股票 ${symbol}`,
+                price: Math.random() * 100 + 10,
+                change: (Math.random() - 0.5) * 10,
+                changePercent: (Math.random() - 0.5) * 5
+            };
+            
+            watchlist.push(newStock);
+            renderWatchlist();
+            document.getElementById('add-symbol').value = '';
+            showMessage(`已添加股票: ${symbol}`, 'success');
+        }
+        
+        function removeStock(symbol) {
+            if (confirm(`确定要删除 ${symbol} 吗？`)) {
+                const index = watchlist.findIndex(stock => stock.symbol === symbol);
+                if (index !== -1) {
+                    watchlist.splice(index, 1);
+                    renderWatchlist();
+                    showMessage(`已删除股票: ${symbol}`, 'success');
+                }
+            }
+        }
+        
+        function formatPrice(price) {
+            if (price >= 1000) {
+                return price.toFixed(2);
+            } else if (price >= 1) {
+                return price.toFixed(2);
+            } else {
+                return price.toFixed(4);
+            }
+        }
+        
+        function showMessage(message, type = 'info') {
+            // 创建消息元素
+            const msg = document.createElement('div');
+            msg.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 12px 20px;
+                border-radius: 8px;
+                color: white;
+                font-weight: 500;
+                z-index: 3000;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                animation: slideIn 0.3s ease;
+            `;
+            
+            // 设置颜色
+            if (type === 'success') {
+                msg.style.background = '#67c23a';
+            } else if (type === 'error') {
+                msg.style.background = '#f56c6c';
+            } else if (type === 'warning') {
+                msg.style.background = '#e6a23c';
+            } else {
+                msg.style.background = '#409eff';
+            }
+            
+            msg.textContent = message;
+            document.body.appendChild(msg);
+            
+            // 3秒后移除
+            setTimeout(() => {
+                msg.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => {
+                    if (msg.parentNode) {
+                        msg.parentNode.removeChild(msg);
+                    }
+                }, 300);
+            }, 3000);
+            
+            // 添加CSS动画
+            if (!document.getElementById('message-styles')) {
+                const style = document.createElement('style');
+                style.id = 'message-styles';
+                style.textContent = `
+                    @keyframes slideIn {
+                        from { transform: translateX(100%); opacity: 0; }
+                        to { transform: translateX(0); opacity: 1; }
+                    }
+                    @keyframes slideOut {
+                        from { transform: translateX(0); opacity: 1; }
+                        to { transform: translateX(100%); opacity: 0; }
+                    }
+                `;
+                document.head.appendChild(style);
+            }
+        }
+        
+        // 暴露函数给onclick
+        window.removeStock = removeStock;
+    </script>
+</body>
+</html>

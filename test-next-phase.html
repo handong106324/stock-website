@@ -1,0 +1,333 @@
+',
+                    'blocked': '阻塞'
+                }[task.status] || task.status;
+                
+                const statusClass = `status-${task.status}`;
+                
+                const li = document.createElement('li');
+                li.className = 'task-item';
+                li.innerHTML = `
+                    <div class="task-name">
+                        <span style="color: #718096; font-size: 12px;">第${task.day}天</span>
+                        <div>${task.name}</div>
+                    </div>
+                    <div class="task-status ${statusClass}">${statusText}</div>
+                `;
+                
+                container.appendChild(li);
+            });
+        }
+        
+        // 更新进度
+        function updateProgress() {
+            const completed = weeklyTasks.filter(t => t.status === 'completed').length;
+            const total = weeklyTasks.length;
+            const percentage = Math.round((completed / total) * 100);
+            
+            document.getElementById('overall-progress').style.width = `${percentage}%`;
+            document.getElementById('progress-text').textContent = 
+                `${percentage}% 完成 (${completed}/${total}个任务)`;
+        }
+        
+        // 刷新任务状态
+        function refreshTasks() {
+            // 模拟更新任务状态
+            weeklyTasks.forEach(task => {
+                if (task.status === 'in-progress') {
+                    // 30%概率完成任务
+                    if (Math.random() > 0.7) {
+                        task.status = 'completed';
+                    }
+                } else if (task.status === 'planned' && task.day <= 3) {
+                    // 第1-3天的任务有概率开始
+                    if (Math.random() > 0.5) {
+                        task.status = 'in-progress';
+                    }
+                }
+            });
+            
+            renderTasks();
+            updateProgress();
+            showMessage('任务状态已刷新', 'success');
+        }
+        
+        // 标记所有完成
+        function markAllCompleted() {
+            weeklyTasks.forEach(task => {
+                if (task.status !== 'completed') {
+                    task.status = 'completed';
+                }
+            });
+            
+            renderTasks();
+            updateProgress();
+            showMessage('所有任务标记为完成', 'success');
+        }
+        
+        // 测试后端API
+        async function testBackendAPI() {
+            const resultDiv = document.getElementById('api-result');
+            const statusSpan = document.getElementById('api-status');
+            
+            resultDiv.innerHTML = '<span style="color: #718096;">测试中...</span>';
+            statusSpan.innerHTML = '<span style="color: #ed8936;">测试中</span>';
+            
+            try {
+                const response = await fetch('http://43.134.76.150:8080/api/status');
+                const data = await response.json();
+                
+                resultDiv.innerHTML = `
+                    <div style="color: #48bb78;">
+                        ✅ API连接成功
+                    </div>
+                    <div style="margin-top: 10px; font-size: 13px;">
+                        <div><strong>服务:</strong> ${data.service}</div>
+                        <div><strong>版本:</strong> ${data.version}</div>
+                        <div><strong>状态:</strong> ${data.status}</div>
+                        <div><strong>时间:</strong> ${new Date(data.timestamp).toLocaleString()}</div>
+                    </div>
+                `;
+                
+                statusSpan.innerHTML = '<span style="color: #48bb78;">✅ 正常</span>';
+                showMessage('后端API测试成功', 'success');
+                
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div style="color: #f56565;">
+                        ❌ API连接失败
+                    </div>
+                    <div style="margin-top: 10px; font-size: 13px;">
+                        错误: ${error.message}
+                    </div>
+                `;
+                
+                statusSpan.innerHTML = '<span style="color: #f56565;">❌ 异常</span>';
+                showMessage('后端API测试失败', 'error');
+            }
+        }
+        
+        // 测试Tushare API（模拟）
+        async function testTushareAPI() {
+            const resultDiv = document.getElementById('api-result');
+            
+            resultDiv.innerHTML = '<span style="color: #718096;">测试Tushare API连接...</span>';
+            
+            // 模拟API测试
+            setTimeout(() => {
+                const success = Math.random() > 0.3; // 70%成功率
+                
+                if (success) {
+                    resultDiv.innerHTML = `
+                        <div style="color: #48bb78;">
+                            ✅ Tushare API连接成功（模拟）
+                        </div>
+                        <div style="margin-top: 10px; font-size: 13px;">
+                            <div><strong>状态:</strong> 连接正常</div>
+                            <div><strong>数据源:</strong> Tushare Pro</div>
+                            <div><strong>可用接口:</strong> 股票列表、实时行情、历史数据</div>
+                            <div><strong>下一步:</strong> 需要申请正式API Token</div>
+                        </div>
+                    `;
+                    showMessage('Tushare API测试成功', 'success');
+                } else {
+                    resultDiv.innerHTML = `
+                        <div style="color: #f56565;">
+                            ❌ Tushare API连接失败（模拟）
+                        </div>
+                        <div style="margin-top: 10px; font-size: 13px;">
+                            <div><strong>错误:</strong> API Token无效或网络连接问题</div>
+                            <div><strong>建议:</strong> 检查网络连接，申请有效的API Token</div>
+                            <div><strong>文档:</strong> <a href="https://tushare.pro" target="_blank" style="color: #667eea;">Tushare Pro官网</a></div>
+                        </div>
+                    `;
+                    showMessage('Tushare API测试失败', 'error');
+                }
+            }, 1500);
+        }
+        
+        // 显示文档
+        function showDocument(type) {
+            const documents = {
+                'phase1': 'docs/requirements/第2阶段第1周详细任务.md',
+                'readme': 'README.md',
+                'detailed': 'docs/requirements/下一阶段MVP详细计划.md',
+                'summary': 'docs/requirements/下一阶段MVP执行摘要.md'
+            };
+            
+            const filename = documents[type];
+            const resultDiv = document.getElementById('api-result');
+            
+            resultDiv.innerHTML = `
+                <div style="color: #667eea;">
+                    📄 文档信息
+                </div>
+                <div style="margin-top: 10px; font-size: 13px;">
+                    <div><strong>文档:</strong> ${filename}</div>
+                    <div><strong>位置:</strong> stock-website/${filename}</div>
+                    <div><strong>状态:</strong> 已创建</div>
+                    <div><strong>内容:</strong> 包含详细的任务分解和计划</div>
+                    <div style="margin-top: 10px;">
+                        <button class="btn" onclick="viewDocument('${type}')" style="background: #667eea; color: white; padding: 5px 10px; font-size: 12px;">
+                            查看文档内容
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            showMessage(`已加载文档信息: ${filename}`, 'info');
+        }
+        
+        // 查看文档内容
+        async function viewDocument(type) {
+            const documents = {
+                'phase1': 'docs/requirements/第2阶段第1周详细任务.md',
+                'readme': 'README.md',
+                'detailed': 'docs/requirements/下一阶段MVP详细计划.md',
+                'summary': 'docs/requirements/下一阶段MVP执行摘要.md'
+            };
+            
+            const filename = documents[type];
+            const resultDiv = document.getElementById('api-result');
+            
+            resultDiv.innerHTML = '<span style="color: #718096;">加载文档内容...</span>';
+            
+            try {
+                // 模拟加载文档
+                setTimeout(() => {
+                    let content = '';
+                    
+                    switch(type) {
+                        case 'phase1':
+                            content = `# 第2阶段第1周详细任务（3月23日-3月29日）
+
+## 🎯 本周目标
+完善用户认证系统，集成Tushare股票数据，实现股票搜索和自选股管理基础功能。
+
+## 📅 每日任务分解
+- 第1天：用户认证系统完善
+- 第2天：Tushare数据源集成
+- 第3天：股票搜索功能
+- 第4天：自选股管理系统
+- 第5天：前端页面开发
+- 周末：集成测试与文档更新
+
+## 🎯 本周交付物
+1. 完整的用户注册/登录/验证系统
+2. Tushare数据源集成
+3. 股票搜索功能（前后端）
+4. 自选股管理基础功能`;
+                            break;
+                            
+                        case 'readme':
+                            content = `# 个人A股投资网站 - MVP版本
+
+## 📋 项目简介
+这是一个个人A股投资网站的MVP（最小可行产品）版本，旨在为个人投资者提供股票行情查看、自选股管理和投资组合跟踪等功能。
+
+## 🎯 功能特性
+### 核心功能
+- ✅ 用户注册与登录
+- ✅ A股股票列表浏览
+- ✅ 实时行情查看
+- ✅ 自选股管理
+- ✅ 投资组合跟踪
+- ✅ 基础图表展示`;
+                            break;
+                            
+                        case 'detailed':
+                            content = `# 下一阶段MVP详细计划（第2阶段：功能完善与数据集成）
+
+## 📋 阶段概述
+### 阶段目标
+将基础架构升级为功能完整的股票投资平台，实现核心业务功能，集成真实股票数据。
+
+### 时间规划
+- **总时长**：4周（20个工作日）
+- **开始时间**：2026年3月23日
+- **结束时间**：2026年4月19日
+
+## 🗓️ 详细任务分解
+### 第1周（3月23日-3月29日）：用户系统完善与数据集成
+### 第2周（3月30日-4月5日）：投资组合与数据分析
+### 第3周（4月6日-4月12日）：高级功能与用户体验
+### 第4周（4月13日-4月19日）：部署与运维`;
+                            break;
+                            
+                        case 'summary':
+                            content = `# 下一阶段MVP执行摘要
+
+## 🎯 核心目标
+将基础架构升级为功能完整的股票投资平台，实现核心业务功能，集成真实股票数据。
+
+## 📅 时间规划
+- **总时长**：4周（20个工作日）
+- **开始时间**：2026年3月23日
+- **结束时间**：2026年4月19日
+
+## 🏆 关键交付物
+1. 完整的用户系统
+2. 实时股票数据集成
+3. 自选股管理系统
+4. 投资组合功能
+5. 数据可视化
+6. 生产环境部署`;
+                            break;
+                    }
+                    
+                    resultDiv.innerHTML = `
+                        <div style="color: #667eea;">
+                            📄 ${filename}
+                        </div>
+                        <div style="margin-top: 10px; font-size: 12px; line-height: 1.4; max-height: 150px; overflow-y: auto; background: #f8f9fa; padding: 10px; border-radius: 4px;">
+                            ${content}
+                        </div>
+                        <div style="margin-top: 10px; font-size: 11px; color: #718096;">
+                            文档预览（完整内容请查看文件）
+                        </div>
+                    `;
+                }, 1000);
+                
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div style="color: #f56565;">
+                        ❌ 加载文档失败
+                    </div>
+                    <div style="margin-top: 10px; font-size: 13px;">
+                        错误: ${error.message}
+                    </div>
+                `;
+            }
+        }
+        
+        // 显示消息
+        function showMessage(text, type = 'info') {
+            const msg = document.createElement('div');
+            msg.className = `message message-${type}`;
+            msg.textContent = text;
+            document.body.appendChild(msg);
+            
+            setTimeout(() => {
+                msg.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => msg.remove(), 300);
+            }, 3000);
+        }
+        
+        // 自动更新进度（模拟）
+        setInterval(() => {
+            // 随机更新一个任务状态
+            const index = Math.floor(Math.random() * weeklyTasks.length);
+            const task = weeklyTasks[index];
+            
+            if (task.status === 'planned' && Math.random() > 0.8) {
+                task.status = 'in-progress';
+                renderTasks();
+                updateProgress();
+            } else if (task.status === 'in-progress' && Math.random() > 0.9) {
+                task.status = 'completed';
+                renderTasks();
+                updateProgress();
+            }
+        }, 30000); // 每30秒更新一次
+    </script>
+</body>
+</html>

@@ -1,23 +1,28 @@
 version: '3.8'
 
 services:
-  # PostgreSQL数据库
-  postgres:
-    image: postgres:15-alpine
-    container_name: stock-postgres
+  # MySQL数据库
+  mysql:
+    image: mysql:8.0
+    container_name: stock-mysql
     environment:
-      POSTGRES_DB: stock_db
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: stock_dev_db
+      MYSQL_USER: stock_user
+      MYSQL_PASSWORD: stock_password
     ports:
-      - "5432:5432"
+      - "3306:3306"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+      - mysql_data:/var/lib/mysql
+      - ./mysql-init:/docker-entrypoint-initdb.d
+    command: 
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-authentication-plugin=mysql_native_password
     networks:
       - stock-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -proot123 || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -46,15 +51,15 @@ services:
       dockerfile: docker/backend.Dockerfile
     container_name: stock-backend
     depends_on:
-      postgres:
+      mysql:
         condition: service_healthy
       redis:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      DATABASE_URL: jdbc:postgresql://postgres:5432/stock_db
-      DATABASE_USERNAME: postgres
-      DATABASE_PASSWORD: password
+      DATABASE_URL: jdbc:mysql://mysql:3306/stock_dev_db?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      DATABASE_USERNAME: root
+      DATABASE_PASSWORD: root123
       REDIS_HOST: redis
       REDIS_PORT: 6379
       JWT_SECRET: your-jwt-secret-key-change-in-production
@@ -85,17 +90,16 @@ services:
       - stock-network
     restart: unless-stopped
 
-  # pgAdmin (数据库管理)
-  pgadmin:
-    image: dpage/pgadmin4
-    container_name: stock-pgadmin
+  # MySQL管理界面 (phpMyAdmin)
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: stock-phpmyadmin
     environment:
-      PGADMIN_DEFAULT_EMAIL: admin@stock.com
-      PGADMIN_DEFAULT_PASSWORD: admin123
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_ARBITRARY: 1
     ports:
-      - "5050:80"
-    volumes:
-      - pgadmin_data:/var/lib/pgadmin
+      - "8081:80"
     networks:
       - stock-network
     restart: unless-stopped
@@ -107,7 +111,7 @@ services:
     environment:
       REDIS_HOSTS: local:redis:6379
     ports:
-      - "8081:8081"
+      - "8082:8081"
     networks:
       - stock-network
     restart: unless-stopped
@@ -117,8 +121,7 @@ networks:
     driver: bridge
 
 volumes:
-  postgres_data:
+  mysql_data:
   redis_data:
-  pgadmin_data:
   uploads:
   logs:

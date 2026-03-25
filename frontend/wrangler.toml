@@ -1,0 +1,24 @@
+# Cloudflare Pages configuration
+name = "stock-website"
+type = "webpack"
+account_id = ""  # Your Cloudflare Account ID
+workers_dev = false
+compatibility_date = "2024-03-25"
+
+[build]
+command = "npm run build"
+upload_dir = "dist"
+
+[build.upload]
+format = "service-worker"
+
+[site]
+bucket = "./dist"
+entry-point = "workers-site"
+
+[vars]
+NODE_VERSION = "18"
+
+# Environment variables (secrets)
+# These should be set in Cloudflare Dashboard
+[env.production]

@@ -1,0 +1,300 @@
+.50, changePercent: 0.58 },
+                        { name: '沪深300', symbol: '000300.SH', price: 3800.25, change: 8.75, changePercent: 0.23 }
+                    ];
+                }
+                
+                renderMarketIndices(indices);
+            } catch (error) {
+                throw error;
+            }
+        }
+        
+        async function loadWatchlist() {
+            try {
+                const response = await fetch(`${API_BASE}/api/watchlist`);
+                const data = await response.json();
+                
+                if (data.watchlist && data.watchlist.length > 0) {
+                    watchlist = data.watchlist;
+                } else {
+                    watchlist = [
+                        { symbol: '000001.SH', name: '上证指数', price: 3200.15, change: 15.25, changePercent: 0.48 },
+                        { symbol: '600519.SH', name: '贵州茅台', price: 1750.50, change: -12.30, changePercent: -0.70 },
+                        { symbol: '300750.SZ', name: '宁德时代', price: 210.80, change: 5.20, changePercent: 2.53 }
+                    ];
+                }
+                
+                renderWatchlist();
+            } catch (error) {
+                throw error;
+            }
+        }
+        
+        function loadDemoData() {
+            const indices = [
+                { name: '上证指数', symbol: '000001.SH', price: 3200.15, change: 15.25, changePercent: 0.48 },
+                { name: '深证成指', symbol: '399001.SZ', price: 10800.45, change: -25.30, changePercent: -0.23 },
+                { name: '创业板指', symbol: '399006.SZ', price: 2150.80, change: 12.50, changePercent: 0.58 },
+                { name: '沪深300', symbol: '000300.SH', price: 3800.25, change: 8.75, changePercent: 0.23 }
+            ];
+            
+            watchlist = [
+                { symbol: '000001.SH', name: '上证指数', price: 3200.15, change: 15.25, changePercent: 0.48 },
+                { symbol: '600519.SH', name: '贵州茅台', price: 1750.50, change: -12.30, changePercent: -0.70 },
+                { symbol: '300750.SZ', name: '宁德时代', price: 210.80, change: 5.20, changePercent: 2.53 }
+            ];
+            
+            renderMarketIndices(indices);
+            renderWatchlist();
+            renderHotStocks('gainers');
+        }
+        
+        function renderMarketIndices(indices) {
+            const container = document.getElementById('market-indicators');
+            container.innerHTML = '';
+            
+            indices.forEach(index => {
+                const changeClass = index.change >= 0 ? 'change-up' : 'change-down';
+                const changeSign = index.change >= 0 ? '+' : '';
+                
+                const card = document.createElement('div');
+                card.className = 'index-card';
+                card.innerHTML = `
+                    <div class="index-name">${index.name}</div>
+                    <div class="index-value">${formatPrice(index.price)}</div>
+                    <div class="index-change ${changeClass}">
+                        ${changeSign}${formatPrice(index.change)} (${changeSign}${index.changePercent}%)
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+        
+        function renderWatchlist() {
+            const tbody = document.getElementById('watchlist-body');
+            tbody.innerHTML = '';
+            
+            if (watchlist.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 40px; color: #909399;">
+                            暂无自选股
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            watchlist.forEach(stock => {
+                const changeClass = stock.change >= 0 ? 'price-up' : 'price-down';
+                const changeSign = stock.change >= 0 ? '+' : '';
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>
+                        <div class="stock-symbol">${stock.symbol}</div>
+                        <div class="stock-name">${stock.name}</div>
+                    </td>
+                    <td class="${changeClass}">${formatPrice(stock.price)}</td>
+                    <td class="${changeClass}">${changeSign}${formatPrice(stock.change)}</td>
+                    <td class="${changeClass}">${changeSign}${stock.changePercent}%</td>
+                    <td>
+                        <button class="btn btn-danger" onclick="removeStock('${stock.symbol}')">
+                            删除
+                        </button>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+        
+        function renderHotStocks(tab) {
+            const container = document.getElementById('hot-stocks-content');
+            const stocks = hotStocks[tab] || [];
+            
+            let html = '';
+            stocks.forEach(stock => {
+                const changeClass = stock.change >= 0 ? 'price-up' : 'price-down';
+                const changeSign = stock.change >= 0 ? '+' : '';
+                
+                html += `
+                    <div class="hot-stock-item">
+                        <div>
+                            <div style="font-weight: 600; color: #303133;">${stock.symbol}</div>
+                            <div style="font-size: 13px; color: #909399;">${stock.name}</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div class="${changeClass}">${formatPrice(stock.price)}</div>
+                            <div class="${changeClass}" style="font-size: 13px;">
+                                ${changeSign}${stock.changePercent}%
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        async function handleLogin(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+            
+            if (!username || !password) {
+                showMessage('请输入用户名和密码', 'error');
+                return;
+            }
+            
+            const loginBtn = document.getElementById('login-btn');
+            loginBtn.disabled = true;
+            loginBtn.textContent = '登录中...';
+            
+            try {
+                // 模拟API调用
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // 创建用户对象
+                currentUser = {
+                    username: username,
+                    email: `${username}@example.com`,
+                    token: 'demo-jwt-token-' + Date.now()
+                };
+                
+                // 保存到localStorage
+                localStorage.setItem('stock_user', JSON.stringify(currentUser));
+                
+                showMessage('登录成功！', 'success');
+                showAppPage();
+                loadData();
+            } catch (error) {
+                showMessage('登录失败，请检查用户名和密码', 'error');
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.textContent = '登录';
+            }
+        }
+        
+        function handleLogout() {
+            if (confirm('确定要退出登录吗？')) {
+                localStorage.removeItem('stock_user');
+                currentUser = null;
+                showMessage('已退出登录', 'success');
+                showLoginPage();
+            }
+        }
+        
+        async function testAPI() {
+            const statusDiv = document.getElementById('api-status');
+            statusDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 测试中...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/status`);
+                const data = await response.json();
+                
+                statusDiv.innerHTML = `
+                    <div style="color: #67c23a;">
+                        <i class="fas fa-check-circle"></i> API连接成功
+                    </div>
+                    <div style="margin-top: 8px; font-size: 13px;">
+                        <div>服务: ${data.service}</div>
+                        <div>版本: ${data.version}</div>
+                        <div>状态: ${data.status}</div>
+                    </div>
+                `;
+                
+                showMessage('API连接成功！', 'success');
+            } catch (error) {
+                statusDiv.innerHTML = `
+                    <div style="color: #f56c6c;">
+                        <i class="fas fa-times-circle"></i> API连接失败
+                    </div>
+                    <div style="margin-top: 8px; font-size: 13px;">
+                        请检查后端服务是否运行
+                    </div>
+                `;
+                showMessage('API连接失败', 'error');
+            }
+        }
+        
+        function handleAddStock() {
+            const symbol = document.getElementById('add-symbol').value.trim();
+            if (!symbol) {
+                showMessage('请输入股票代码', 'error');
+                return;
+            }
+            
+            // 简单验证股票代码格式
+            if (!symbol.match(/^[0-9]{6}\.(SH|SZ)$/i)) {
+                showMessage('股票代码格式不正确，示例：000001.SH', 'error');
+                return;
+            }
+            
+            // 检查是否已存在
+            if (watchlist.some(stock => stock.symbol === symbol.toUpperCase())) {
+                showMessage('该股票已在自选股中', 'warning');
+                return;
+            }
+            
+            // 添加新股票
+            const newStock = {
+                symbol: symbol.toUpperCase(),
+                name: `股票 ${symbol}`,
+                price: Math.random() * 100 + 10,
+                change: (Math.random() - 0.5) * 10,
+                changePercent: (Math.random() - 0.5) * 5
+            };
+            
+            watchlist.push(newStock);
+            renderWatchlist();
+            document.getElementById('add-symbol').value = '';
+            showMessage(`已添加股票: ${symbol}`, 'success');
+        }
+        
+        function removeStock(symbol) {
+            if (confirm(`确定要删除 ${symbol} 吗？`)) {
+                const index = watchlist.findIndex(stock => stock.symbol === symbol);
+                if (index !== -1) {
+                    watchlist.splice(index, 1);
+                    renderWatchlist();
+                    showMessage(`已删除股票: ${symbol}`, 'success');
+                }
+            }
+        }
+        
+        function formatPrice(price) {
+            if (price >= 1000) {
+                return price.toFixed(2);
+            } else if (price >= 1) {
+                return price.toFixed(2);
+            } else {
+                return price.toFixed(4);
+            }
+        }
+        
+        function showMessage(message, type = 'info') {
+            // 创建消息元素
+            const msg = document.createElement('div');
+            msg.className = `message message-${type}`;
+            msg.textContent = message;
+            document.body.appendChild(msg);
+            
+            // 3秒后移除
+            setTimeout(() => {
+                msg.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => {
+                    if (msg.parentNode) {
+                        msg.parentNode.removeChild(msg);
+                    }
+                }, 300);
+            }, 3000);
+        }
+        
+        // 暴露函数给onclick
+        window.removeStock = removeStock;
+    </script>
+</body>
+</html>

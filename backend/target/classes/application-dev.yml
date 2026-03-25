@@ -1,0 +1,123 @@
+# 开发环境配置
+spring:
+  # MySQL数据库配置（开发环境）
+  datasource:
+    url: jdbc:mysql://localhost:3306/stock_dev_db?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&createDatabaseIfNotExist=true
+    username: root
+    password: root123
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      connection-timeout: 30000
+      maximum-pool-size: 10
+      minimum-idle: 5
+      idle-timeout: 600000
+      max-lifetime: 1800000
+  
+  jpa:
+    database-platform: org.hibernate.dialect.MySQL8Dialect
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          batch_size: 20
+        order_inserts: true
+        order_updates: true
+        dialect: org.hibernate.dialect.MySQL8Dialect
+  
+  # Redis配置（开发环境）
+  redis:
+    host: localhost
+    port: 6379
+    database: 0
+    timeout: 2000ms
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+  
+  # 邮件配置（开发环境使用日志模拟）
+  mail:
+    host: localhost
+    port: 1025
+    username: 
+    password: 
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+
+# JWT配置（开发环境）
+jwt:
+  secret: dev-jwt-secret-key-change-in-production
+  expiration: 86400000 # 24小时
+  refresh-expiration: 604800000 # 7天
+
+# 应用配置（开发环境）
+app:
+  cors:
+    allowed-origins: http://localhost:3000,http://localhost:5173,http://43.134.76.150:3000
+    allowed-methods: GET,POST,PUT,DELETE,OPTIONS
+    allowed-headers: "*"
+    allow-credentials: true
+  
+  # 数据源配置
+  data:
+    tushare:
+      token: ${TUSHARE_TOKEN:demo_token}
+      base-url: https://api.tushare.pro
+      timeout: 10000
+    cache:
+      stock-list-ttl: 3600 # 股票列表缓存1小时
+      quote-ttl: 300 # 行情数据缓存5分钟
+  
+  # 安全配置
+  security:
+    password:
+      min-length: 6
+      require-uppercase: false
+      require-lowercase: false
+      require-digit: true
+      require-special: false
+    login:
+      max-attempts: 5
+      lock-duration: 900 # 15分钟
+
+# 日志配置（开发环境详细日志）
+logging:
+  level:
+    root: INFO
+    com.stock.website: DEBUG
+    org.springframework.security: INFO
+    org.springframework.web: INFO
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# 监控配置（开发环境开启所有端点）
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: always
+  info:
+    env:
+      enabled: true
+
+# 测试配置
+test:
+  mode: true
+  data:
+    init-on-startup: true
+    sample-users: 10
+    sample-stocks: 100

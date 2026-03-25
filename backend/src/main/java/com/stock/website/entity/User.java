@@ -7,10 +7,10 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-import javax.persistence.*;
-import javax.validation.constraints.Email;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.Size;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Collections;
@@ -62,6 +62,9 @@ public class User implements UserDetails {
     @Column(name = "is_admin")
     private Boolean isAdmin = false;
     
+    @Column(name = "email_verified")
+    private Boolean emailVerified = false;
+    
     @Column(name = "last_login_at")
     private LocalDateTime lastLoginAt;
     
@@ -108,5 +111,14 @@ public class User implements UserDetails {
     @Override
     public boolean isEnabled() {
         return this.isActive;
+    }
+    
+    // 邮箱验证相关方法
+    public boolean isEmailVerified() {
+        return emailVerified != null && emailVerified;
+    }
+    
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
     }
 }

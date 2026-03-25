@@ -1,0 +1,427 @@
+0.15, change: 15.25, changePercent: 0.48 },
+                { symbol: '600519.SH', name: '贵州茅台', price: 1750.50, change: -12.30, changePercent: -0.70 },
+                { symbol: '300750.SZ', name: '宁德时代', price: 210.80, change: 5.20, changePercent: 2.53 }
+            ];
+            
+            renderMarketIndices();
+            renderWatchlist();
+            loadHotStocks(); // 这个函数已经有演示数据
+        }
+        
+        // 渲染函数
+        function renderMarketIndices() {
+            const container = document.getElementById('market-indicators');
+            container.innerHTML = '';
+            
+            marketIndices.forEach(index => {
+                const changeClass = index.change >= 0 ? 'change-up' : 'change-down';
+                const changeSign = index.change >= 0 ? '+' : '';
+                
+                const card = document.createElement('div');
+                card.className = 'index-card';
+                card.innerHTML = `
+                    <div class="index-header">
+                        <div class="index-name">${index.name}</div>
+                        <div class="index-symbol">${index.symbol}</div>
+                    </div>
+                    <div class="index-value">${formatPrice(index.value)}</div>
+                    <div class="index-change ${changeClass}">
+                        ${changeSign}${formatPrice(index.change)} (${changeSign}${index.changePercent}%)
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+        
+        function renderWatchlist() {
+            const tbody = document.getElementById('watchlist-body');
+            tbody.innerHTML = '';
+            
+            if (watchlist.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 40px; color: #909399;">
+                            <i class="fas fa-star" style="font-size: 24px; margin-bottom: 12px; display: block; opacity: 0.5;"></i>
+                            暂无自选股，点击"添加股票"开始添加
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            watchlist.forEach(stock => {
+                const changeClass = stock.change >= 0 ? 'price-up' : 'price-down';
+                const changeSign = stock.change >= 0 ? '+' : '';
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>
+                        <div class="stock-info">
+                            <div class="stock-symbol">${stock.symbol}</div>
+                            <div class="stock-name">${stock.name}</div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="stock-price ${changeClass}">${formatPrice(stock.price)}</div>
+                    </td>
+                    <td>
+                        <div class="${changeClass}">${changeSign}${formatPrice(stock.change)}</div>
+                    </td>
+                    <td>
+                        <div class="${changeClass}">${changeSign}${stock.changePercent}%</div>
+                    </td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-danger" onclick="removeFromWatchlist('${stock.symbol}')">
+                                <i class="fas fa-trash"></i>
+                                删除
+                            </button>
+                        </div>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+        
+        function renderHotStocks(tab) {
+            const container = document.getElementById('hot-stocks-content');
+            const stocks = hotStocks[tab] || [];
+            
+            let html = '';
+            stocks.forEach((stock, index) => {
+                const changeClass = stock.change >= 0 ? 'price-up' : 'price-down';
+                const changeSign = stock.change >= 0 ? '+' : '';
+                const rankClass = `rank-${stock.rank || index + 1}`;
+                
+                html += `
+                    <div class="hot-stock-item">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <div class="stock-rank ${rankClass}">${stock.rank || index + 1}</div>
+                            <div>
+                                <div style="font-weight: 600; color: #303133;">${stock.symbol}</div>
+                                <div style="font-size: 13px; color: #909399;">${stock.name}</div>
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-weight: 600; color: #303133;">${formatPrice(stock.price)}</div>
+                            <div class="${changeClass}" style="font-size: 13px;">
+                                ${changeSign}${stock.changePercent}%
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        // 事件处理函数
+        async function handleLogin(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+            
+            if (!username || !password) {
+                showNotification('请输入用户名和密码', 'error');
+                return;
+            }
+            
+            const loginBtn = document.getElementById('login-btn');
+            const loginBtnText = document.getElementById('login-btn-text');
+            const loginLoading = document.getElementById('login-loading');
+            
+            loginBtn.disabled = true;
+            loginBtnText.textContent = '登录中...';
+            loginLoading.classList.remove('hidden');
+            
+            try {
+                // 模拟API调用
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                
+                // 创建用户对象
+                currentUser = {
+                    username: username,
+                    email: `${username}@example.com`,
+                    token: 'demo-jwt-token-' + Date.now()
+                };
+                
+                // 保存到localStorage
+                localStorage.setItem('stock_user', JSON.stringify(currentUser));
+                
+                showNotification('登录成功！', 'success');
+                showAppPage();
+                loadData();
+            } catch (error) {
+                showNotification('登录失败，请检查用户名和密码', 'error');
+            } finally {
+                loginBtn.disabled = false;
+                loginBtnText.textContent = '登录';
+                loginLoading.classList.add('hidden');
+            }
+        }
+        
+        async function handleRegister(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('register-username').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            const confirmPassword = document.getElementById('register-confirm-password').value;
+            const agreement = document.getElementById('agreement').checked;
+            
+            // 简单验证
+            if (!username || !email || !password || !confirmPassword) {
+                showNotification('请填写所有必填项', 'error');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showNotification('密码长度至少6位', 'error');
+                return;
+            }
+            
+            if (password !== confirmPassword) {
+                showNotification('两次输入的密码不一致', 'error');
+                return;
+            }
+            
+            if (!agreement) {
+                showNotification('请同意用户协议', 'error');
+                return;
+            }
+            
+            const registerBtn = document.getElementById('register-btn');
+            const registerBtnText = document.getElementById('register-btn-text');
+            const registerLoading = document.getElementById('register-loading');
+            
+            registerBtn.disabled = true;
+            registerBtnText.textContent = '注册中...';
+            registerLoading.classList.remove('hidden');
+            
+            try {
+                // 模拟API调用
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                
+                showNotification('注册成功！请登录', 'success');
+                showLoginPage();
+                
+                // 清空表单
+                document.getElementById('register-form').reset();
+            } catch (error) {
+                showNotification('注册失败，请稍后重试', 'error');
+            } finally {
+                registerBtn.disabled = false;
+                registerBtnText.textContent = '注册';
+                registerLoading.classList.add('hidden');
+            }
+        }
+        
+        function handleLogout() {
+            if (confirm('确定要退出登录吗？')) {
+                localStorage.removeItem('stock_user');
+                currentUser = null;
+                showNotification('已退出登录', 'success');
+                showLoginPage();
+            }
+        }
+        
+        async function testAPI() {
+            try {
+                const response = await fetch(`${API_BASE}/api/status`);
+                const data = await response.json();
+                
+                showNotification(`API连接成功！服务状态: ${data.status}`, 'success');
+                
+                // 显示API信息
+                const message = `
+                    🚀 API测试成功！
+                    
+                    服务名称: ${data.service}
+                    版本: ${data.version}
+                    状态: ${data.status}
+                    时间戳: ${new Date(data.timestamp).toLocaleString()}
+                    
+                    可用API:
+                    ${data.apis ? data.apis.join('\n') : '暂无API信息'}
+                `;
+                
+                alert(message);
+            } catch (error) {
+                showNotification('API连接失败，请检查后端服务', 'error');
+            }
+        }
+        
+        function handleQuickAdd() {
+            const symbol = document.getElementById('quick-symbol').value.trim();
+            if (!symbol) {
+                showNotification('请输入股票代码', 'error');
+                return;
+            }
+            
+            // 简单验证股票代码格式
+            if (!symbol.match(/^[0-9]{6}\.(SH|SZ)$/i)) {
+                showNotification('股票代码格式不正确，示例：000001.SH', 'error');
+                return;
+            }
+            
+            // 检查是否已存在
+            if (watchlist.some(stock => stock.symbol === symbol)) {
+                showNotification('该股票已在自选股中', 'warning');
+                return;
+            }
+            
+            // 添加新股票
+            const newStock = {
+                symbol: symbol.toUpperCase(),
+                name: `股票 ${symbol}`,
+                price: 0,
+                change: 0,
+                changePercent: 0
+            };
+            
+            watchlist.push(newStock);
+            renderWatchlist();
+            document.getElementById('quick-symbol').value = '';
+            showNotification(`已添加股票: ${symbol}`, 'success');
+        }
+        
+        function handleAddStock() {
+            const symbol = document.getElementById('modal-symbol').value.trim();
+            const name = document.getElementById('modal-name').value.trim();
+            
+            if (!symbol || !name) {
+                showNotification('请填写股票代码和名称', 'error');
+                return;
+            }
+            
+            // 检查是否已存在
+            if (watchlist.some(stock => stock.symbol === symbol)) {
+                showNotification('该股票已在自选股中', 'warning');
+                hideAddStockModal();
+                return;
+            }
+            
+            // 添加新股票
+            const newStock = {
+                symbol: symbol.toUpperCase(),
+                name: name,
+                price: 0,
+                change: 0,
+                changePercent: 0
+            };
+            
+            watchlist.push(newStock);
+            renderWatchlist();
+            hideAddStockModal();
+            showNotification(`已添加自选股: ${name} (${symbol})`, 'success');
+        }
+        
+        function removeFromWatchlist(symbol) {
+            if (confirm(`确定要从自选股中删除 ${symbol} 吗？`)) {
+                const index = watchlist.findIndex(stock => stock.symbol === symbol);
+                if (index !== -1) {
+                    watchlist.splice(index, 1);
+                    renderWatchlist();
+                    showNotification(`已删除股票: ${symbol}`, 'success');
+                }
+            }
+        }
+        
+        function searchStock(keyword) {
+            if (!keyword.trim()) {
+                showNotification('请输入搜索关键词', 'warning');
+                return;
+            }
+            
+            showNotification(`搜索: ${keyword} (搜索功能开发中...)`, 'info');
+        }
+        
+        // 工具函数
+        function formatPrice(price) {
+            if (price >= 1000) {
+                return price.toFixed(2);
+            } else if (price >= 1) {
+                return price.toFixed(2);
+            } else {
+                return price.toFixed(4);
+            }
+        }
+        
+        function showNotification(message, type = 'info') {
+            // 创建通知元素
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 12px 20px;
+                border-radius: 8px;
+                color: white;
+                font-weight: 500;
+                z-index: 3000;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                animation: slideIn 0.3s ease;
+            `;
+            
+            // 设置颜色
+            if (type === 'success') {
+                notification.style.background = '#67c23a';
+            } else if (type === 'error') {
+                notification.style.background = '#f56c6c';
+            } else if (type === 'warning') {
+                notification.style.background = '#e6a23c';
+            } else {
+                notification.style.background = '#409eff';
+            }
+            
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            // 3秒后移除
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            }, 3000);
+            
+            // 添加CSS动画
+            if (!document.getElementById('notification-styles')) {
+                const style = document.createElement('style');
+                style.id = 'notification-styles';
+                style.textContent = `
+                    @keyframes slideIn {
+                        from {
+                            transform: translateX(100%);
+                            opacity: 0;
+                        }
+                        to {
+                            transform: translateX(0);
+                            opacity: 1;
+                        }
+                    }
+                    @keyframes slideOut {
+                        from {
+                            transform: translateX(0);
+                            opacity: 1;
+                        }
+                        to {
+                            transform: translateX(100%);
+                            opacity: 0;
+                        }
+                    }
+                `;
+                document.head.appendChild(style);
+            }
+        }
+        
+        // 初始化应用
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>

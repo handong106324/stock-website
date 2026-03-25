@@ -1,195 +1,79 @@
 <template>
   <div id="app">
-    <!-- 路由过渡动画 -->
-    <router-view v-slot="{ Component, route }">
-      <transition
-        :name="route.meta.transition || 'fade'"
-        mode="out-in"
-        @before-enter="beforeEnter"
-        @after-enter="afterEnter"
-      >
-        <component :is="Component" :key="route.fullPath" />
-      </transition>
-    </router-view>
-    
-    <!-- 全局加载指示器 -->
-    <div v-if="loading" class="global-loading">
-      <el-icon class="is-loading">
-        <Loading />
-      </el-icon>
-      <span>加载中...</span>
-    </div>
-    
-    <!-- 全局消息提示容器 -->
-    <div id="global-message-container"></div>
-    
-    <!-- 全局对话框容器 -->
-    <div id="global-dialog-container"></div>
-    
-    <!-- 回到顶部按钮 -->
-    <el-backtop :right="20" :bottom="20" />
+    <router-view />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
-import { useUserStore } from '@/stores/user'
-import { useAppStore } from '@/stores/app'
-import { Loading } from '@element-plus/icons-vue'
-import { setupWebSocket } from '@/utils/websocket'
-import { setupErrorHandler } from '@/utils/error-handler'
+import { onMounted } from 'vue'
 
-const router = useRouter()
-const userStore = useUserStore()
-const appStore = useAppStore()
-
-const loading = ref(false)
-
-// 路由守卫
-router.beforeEach((to, from, next) => {
-  // 显示加载指示器
-  loading.value = true
-  
-  // 页面标题
-  document.title = to.meta.title 
-    ? `${to.meta.title} - 股票投资网站` 
-    : '股票投资网站'
-  
-  // 检查是否需要登录
-  if (to.meta.requiresAuth && !userStore.isAuthenticated) {
-    next({ name: 'login', query: { redirect: to.fullPath } })
-    return
-  }
-  
-  // 检查用户权限
-  if (to.meta.roles && !userStore.hasRole(to.meta.roles)) {
-    next({ name: 'forbidden' })
-    return
-  }
-  
-  next()
-})
-
-router.afterEach(() => {
-  // 隐藏加载指示器
-  loading.value = false
-  
-  // 滚动到顶部
-  window.scrollTo(0, 0)
-})
-
-// 路由过渡动画钩子
-const beforeEnter = () => {
-  // 动画开始前的逻辑
-}
-
-const afterEnter = () => {
-  // 动画结束后的逻辑
-}
-
-// 初始化应用
-const initApp = async () => {
-  try {
-    // 恢复用户登录状态
-    await userStore.restoreLogin()
-    
-    // 初始化应用配置
-    await appStore.initConfig()
-    
-    // 连接WebSocket
-    if (userStore.isAuthenticated) {
-      setupWebSocket()
-    }
-    
-    // 设置错误处理器
-    setupErrorHandler()
-    
-    console.log('应用初始化完成')
-  } catch (error) {
-    console.error('应用初始化失败:', error)
-  }
-}
-
-// 监听窗口事件
-const handleResize = () => {
-  appStore.setWindowSize({
-    width: window.innerWidth,
-    height: window.innerHeight
-  })
-}
-
-const handleOnline = () => {
-  appStore.setOnlineStatus(true)
-  console.log('网络已恢复')
-}
-
-const handleOffline = () => {
-  appStore.setOnlineStatus(false)
-  console.warn('网络已断开')
-}
-
-// 生命周期钩子
 onMounted(() => {
-  // 初始化应用
-  initApp()
-  
-  // 添加事件监听
-  window.addEventListener('resize', handleResize)
-  window.addEventListener('online', handleOnline)
-  window.addEventListener('offline', handleOffline)
-  
-  // 初始窗口大小
-  handleResize()
-})
-
-onUnmounted(() => {
-  // 移除事件监听
-  window.removeEventListener('resize', handleResize)
-  window.removeEventListener('online', handleOnline)
-  window.removeEventListener('offline', handleOffline)
+  console.log('股票投资平台前端已启动')
 })
 </script>
 
-<style lang="scss">
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
 #app {
-  min-height: 100vh;
   font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  color: var(--el-text-color-primary);
-  background-color: var(--el-bg-color-page);
+  color: #2c3e50;
 }
 
-// 全局加载指示器
-.global-loading {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(255, 255, 255, 0.8);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  z-index: 9999;
-  
-  .el-icon {
-    font-size: 48px;
-    color: var(--el-color-primary);
-    margin-bottom: 16px;
-    animation: rotate 1s linear infinite;
-  }
-  
-  span {
-    font-size: 16px;
-    color: var(--el-text-color-regular);
-  }
+html, body {
+  height: 100%;
+  overflow: hidden;
 }
 
-// 路由过渡动画
+/* 自定义滚动条 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+/* Element Plus 样式覆盖 */
+.el-header {
+  padding: 0 !important;
+}
+
+.el-main {
+  padding: 20px !important;
+}
+
+.el-card {
+  border-radius: 8px !important;
+}
+
+.el-table {
+  font-size: 14px;
+}
+
+.el-table .cell {
+  padding: 8px 12px;
+}
+
+/* 动画效果 */
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.3s ease;
@@ -200,91 +84,76 @@ onUnmounted(() => {
   opacity: 0;
 }
 
-.slide-left-enter-active,
-.slide-left-leave-active,
-.slide-right-enter-active,
-.slide-right-leave-active {
-  transition: all 0.3s ease;
+/* 工具类 */
+.text-center {
+  text-align: center;
 }
 
-.slide-left-enter-from {
-  opacity: 0;
-  transform: translateX(30px);
+.text-right {
+  text-align: right;
 }
 
-.slide-left-leave-to {
-  opacity: 0;
-  transform: translateX(-30px);
+.text-left {
+  text-align: left;
 }
 
-.slide-right-enter-from {
-  opacity: 0;
-  transform: translateX(-30px);
+.mt-1 { margin-top: 4px; }
+.mt-2 { margin-top: 8px; }
+.mt-3 { margin-top: 12px; }
+.mt-4 { margin-top: 16px; }
+.mt-5 { margin-top: 20px; }
+
+.mb-1 { margin-bottom: 4px; }
+.mb-2 { margin-bottom: 8px; }
+.mb-3 { margin-bottom: 12px; }
+.mb-4 { margin-bottom: 16px; }
+.mb-5 { margin-bottom: 20px; }
+
+.ml-1 { margin-left: 4px; }
+.ml-2 { margin-left: 8px; }
+.ml-3 { margin-left: 12px; }
+.ml-4 { margin-left: 16px; }
+.ml-5 { margin-left: 20px; }
+
+.mr-1 { margin-right: 4px; }
+.mr-2 { margin-right: 8px; }
+.mr-3 { margin-right: 12px; }
+.mr-4 { margin-right: 16px; }
+.mr-5 { margin-right: 20px; }
+
+.p-1 { padding: 4px; }
+.p-2 { padding: 8px; }
+.p-3 { padding: 12px; }
+.p-4 { padding: 16px; }
+.p-5 { padding: 20px; }
+
+.flex {
+  display: flex;
 }
 
-.slide-right-leave-to {
-  opacity: 0;
-  transform: translateX(30px);
+.flex-col {
+  flex-direction: column;
 }
 
-// 动画关键帧
-@keyframes rotate {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+.items-center {
+  align-items: center;
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+.justify-center {
+  justify-content: center;
 }
 
-@keyframes slideInUp {
-  from {
-    transform: translateY(20px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
+.justify-between {
+  justify-content: space-between;
 }
 
-// 响应式设计
-@media (max-width: 768px) {
-  .global-loading {
-    .el-icon {
-      font-size: 32px;
-    }
-    
-    span {
-      font-size: 14px;
-    }
-  }
+.flex-1 {
+  flex: 1;
 }
 
-// 打印样式
-@media print {
-  .no-print {
-    display: none !important;
-  }
-  
-  #app {
-    background-color: white !important;
-  }
-}
-
-// 暗色模式适配
-@media (prefers-color-scheme: dark) {
-  .global-loading {
-    background-color: rgba(0, 0, 0, 0.8);
-  }
-}
+.gap-1 { gap: 4px; }
+.gap-2 { gap: 8px; }
+.gap-3 { gap: 12px; }
+.gap-4 { gap: 16px; }
+.gap-5 { gap: 20px; }
 </style>
